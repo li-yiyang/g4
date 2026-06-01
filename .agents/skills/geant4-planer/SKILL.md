@@ -32,6 +32,75 @@ Each phase requires explicit user confirmation before proceeding to the next. Th
 
 ---
 
+## Project Status Tracking with `TODO.md`
+
+The planner maintains a `TODO.md` file at the project root. This file serves as both a progress tracker and a project overview document.
+
+### `TODO.md` Format
+
+```markdown
+# Project Implementation Status: {{project_name}}
+
+**Last Updated:** {{date}}
+**Current Phase:** {{phase_number}} — {{phase_name}}
+
+## Phase Status
+
+| # | Phase | Status | Completed |
+|---|-------|--------|-----------|
+| 1 | Geometry & Materials | ⬜ pending | — |
+| 2 | Physics List | ⬜ pending | — |
+| 3 | Primary Particle Source | ⬜ pending | — |
+| 4 | Scoring & Output | ⬜ pending | — |
+| 5 | Analysis & Reconstruction | ⬜ pending | — |
+
+## Project Structure Overview
+
+- **Entry point:** `g4.cc`
+- **Detector:** (files)
+- **Physics:** (files)
+- **Generator:** (files)
+- **User Actions:** (files)
+- **Output:** (format, file paths)
+- **Analysis:** (scripts, tools)
+
+## Phase Reports
+
+### Phase 1: Geometry & Materials — Completed {{date}}
+- **Summary:** (2–3 sentence description of what was built)
+- **Key decisions:** (list of choices made)
+- **Files modified:** (list of files created or changed)
+
+### Phase 2: Physics List — Completed {{date}}
+...
+```
+
+### When to Update `TODO.md`
+
+After **each phase** is completed and confirmed by the user:
+
+1. Mark the phase as `✅ completed` with the current date.
+2. Mark the next phase as `🔄 in_progress` (if continuing).
+3. Add a short report under "Phase Reports" summarising what was done, key decisions made, and which files were modified or created.
+4. Update `**Last Updated**` and `**Current Phase**`.
+
+### Scanning an Existing Project (No `TODO.md`)
+
+When the planner is loaded for an existing project that has no `TODO.md`:
+
+1. **Scan the source tree** — read `g4.cc`, all headers in `include/`, all sources in `src/`, and `CMakeLists.txt`.
+2. **Identify what is implemented** — check which user‑action classes exist, what physics is registered, whether a generator is configured, and whether output or analysis code is present.
+3. **Estimate the current phase:**
+   - `DetectorConstruction` with volumes/materials → Phase 1 likely complete.
+   - `PhysicsList` registers physics → Phase 2 likely complete.
+   - `PrimaryGeneratorAction` is configured → Phase 3 likely complete.
+   - Sensitive detectors or `G4AnalysisManager` in use → Phase 4 likely complete.
+   - Analysis scripts present → Phase 5 likely complete.
+4. **Generate an initial `TODO.md`** with the estimated status table and the project structure overview populated from the scan.
+5. **Present the TODO.md to the user** and ask: *"Here is my assessment of the current project status. Does this match your understanding? Adjust any phase status before we continue."*
+
+---
+
 ## Detailed Phase Instructions
 
 ### Phase 1: Geometry and Materials
@@ -60,6 +129,7 @@ Each phase requires explicit user confirmation before proceeding to the next. Th
 - [ ] Parameterisation requirements collected (if any)
 - [ ] `geant4-detector-construction` skill invoked and code generated
 - [ ] GUI visualisation run and geometry visually confirmed by user
+- [ ] `TODO.md` updated: Phase 1 marked completed with short report
 
 **Example questions:**
 - "What are the dimensions (in mm) of your main detector volume?"
@@ -100,6 +170,7 @@ Each phase requires explicit user confirmation before proceeding to the next. Th
 - [ ] `geant4-physics-list` skill invoked and physics list configured
 - [ ] Optimisation strategies applied (production cuts, boundary conditions, thresholds)
 - [ ] First run completes without errors
+- [ ] `TODO.md` updated: Phase 2 marked completed with short report
 
 **Example questions:**
 - "What particles do you expect to be relevant? (e.g., gamma, e-/e+, protons, neutrons)"
@@ -141,6 +212,7 @@ Each phase requires explicit user confirmation before proceeding to the next. Th
 - [ ] Energy distribution type specified (uniform, Gaussian, Poisson, exponential, etc.)
 - [ ] Angular/momentum distribution specified
 - [ ] Generator implementation strategy chosen (GPS vs. custom)
+- [ ] `TODO.md` updated: Phase 3 marked completed with short report
 
 **Example questions:**
 - "Which particle(s) do you want to emit? (e.g., 662 keV gamma, 5 MeV alpha)"
@@ -183,6 +255,7 @@ Each phase requires explicit user confirmation before proceeding to the next. Th
 - [ ] Data minimization applied (only essential variables stored)
 - [ ] Output format selected (ROOT, CSV, HDF5)
 - [ ] Sensitive detectors registered on correct volumes
+- [ ] `TODO.md` updated: Phase 4 marked completed with short report
 
 **Example questions:**
 - "Which volumes should record energy deposition?"
@@ -219,6 +292,7 @@ Each phase requires explicit user confirmation before proceeding to the next. Th
 - [ ] Analysis tooling selected (ROOT, Python, etc.)
 - [ ] Skeleton analysis script generated
 - [ ] Output format compatibility confirmed with Phase 4
+- [ ] `TODO.md` updated: Phase 5 marked completed with short report
 
 **Example questions:**
 - "Will you compare the simulation output with real experimental data? If yes, what is the format of your experimental data?"
@@ -237,6 +311,8 @@ After each phase, the planner must **explicitly ask for user confirmation** befo
 - Phase 3: "Does the particle source configuration match your requirements? Confirm to proceed."
 - Phase 4: "Are the recorded quantities sufficient for your analysis? Confirm to proceed."
 - Phase 5: "Here is the skeleton analysis script. Would you like me to regenerate any phase, or is the project complete?"
+
+After the user confirms a phase, update `TODO.md` immediately before moving to the next phase or exiting.
 
 If the user requests changes, loop back to the relevant phase and re‑apply all dependent phases.
 
@@ -261,6 +337,7 @@ After all phases are complete, the planner should produce:
 1. A set of Geant4 source files that implement the complete simulation.
 2. Build and run instructions.
 3. An analysis script (skeleton).
-4. A checklist confirming each phase was validated by the user.
+4. An up‑to‑date `TODO.md` with all phase statuses and completion reports.
+5. A checklist confirming each phase was validated by the user.
 
 The planner ends by asking: "Is there anything else you would like to adjust?" and then offers to regenerate any phase.
