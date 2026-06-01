@@ -1,7 +1,3 @@
-#include "G4RunManager.hh"
-#include "G4UImanager.hh"
-#include "G4VisExecutive.hh"
-
 #include "PhysicsList.hh"
 #include "DetectorConstruction.hh"
 #include "PrimaryGeneratorAction.hh"
@@ -10,6 +6,12 @@
 #include "RunAction.hh"
 #include "EventAction.hh"
 
+#include <G4RunManager.hh>
+#include <G4UImanager.hh>
+#include <G4VisExecutive.hh>
+#include <G4UIExecutive.hh>
+
+#include <G4VisManager.hh>
 #include <iostream>
 
 void print_usage ();
@@ -38,18 +40,24 @@ int main (int argc, char **argv) {
   G4UImanager *UI = G4UImanager::GetUIpointer();
 
   // Parsing ARGV (command line arguments), see `print_usage`.
+  G4VisManager *vis_mana = nullptr;
+  G4UIExecutive *ui = nullptr;
+
   switch (argc) {
   case 1: // GUI mode
-    G4VisManager *vis_mana = new G4VisExecutive;
+    vis_mana = new G4VisExecutive;
     vis_mana->Initialize();
-    G4UIExecutive *ui = new G4UIExecutive(argc, argv);
+    ui = new G4UIExecutive(argc, argv);
+    UI->ApplyCommand("/vis/open");
+    UI->ApplyCommand("/vis/drawVolume");
+    UI->ApplyCommand("/vis/scene/add/volume");
+    UI->ApplyCommand("/vis/scene/add/trajectories");
+    UI->ApplyCommand("/vis/scene/add/hits");
     ui->SessionStart();
     delete ui;
     break;
   case 2: // headless batch mode
-    G4String cmd_mac = argv[1];
-    G4String command = "/control/execute ";
-    UI->ApplyCommand(command + cmd_mac);
+    UI->ApplyCommand((G4String)("/control/execute ") + (G4String)(argv[1]));
     break;
   default:
     print_usage();

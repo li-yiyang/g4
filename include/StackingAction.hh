@@ -2,6 +2,7 @@
 #define STACKINGACTION
 
 #include <G4UserStackingAction.hh>
+#include <G4ClassificationOfNewTrack.hh>
 
 class StackingAction : public G4UserStackingAction
 {

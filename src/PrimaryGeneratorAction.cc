@@ -7,7 +7,7 @@
 
 PrimaryGeneratorAction::PrimaryGeneratorAction()
 {
-  fParticleGun = new G4ParticleGun(n_particle);
+  fParticleGun = new G4ParticleGun(1); // n_particles
 }
 
 PrimaryGeneratorAction::~PrimaryGeneratorAction()
@@ -18,10 +18,10 @@ PrimaryGeneratorAction::~PrimaryGeneratorAction()
 void PrimaryGeneratorAction::GeneratePrimaries(G4Event *anEvent)
 {
   // Particle type (PID), energy and momentum (velocity direction)
-  fParticleGun->SetParticleDefinition(G4Gamma::GammaDefinition());
-  fParticleGun->SetParticleMomentumDirection(G4ThreeVector(1, 0, 0));
-  fParticleGun->SetParticleEnergy(10.0 * MeV);
+  // fParticleGun->SetParticleDefinition(...);
+  // fParticleGun->SetParticleMomentumDirection(G4ThreeVector(1, 0, 0));
+  // fParticleGun->SetParticleEnergy(10.0 * MeV);
 
   // Particle Source Position
-  fParticleGun->SetParticlePosition(G4ThreeVector(0, 0, 0));
+  // fParticleGun->SetParticlePosition(G4ThreeVector(0, 0, 0));
 }

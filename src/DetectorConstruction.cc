@@ -3,7 +3,7 @@
 // Geometry
 #include <G4SystemOfUnits.hh>
 #include <G4Box.hh>
-#include <G4Tubs.hh
+#include <G4Tubs.hh>
 #include <G4Sphere.hh>
 
 #include <G4LogicalVolume.hh>
@@ -25,7 +25,7 @@ G4VPhysicalVolume *DetectorConstruction::Construct()
 {
   G4NistManager *nist_mana = G4NistManager::Instance();
 
-  G4Material *mat_air = nist->FindOrBuildMaterial("G4_MAT_AIR");
+  G4Material *mat_air = nist_mana->FindOrBuildMaterial("G4_MAT_AIR");
 
   G4double world_half = 0.5 * m;
   G4Box *solid_world = new G4Box("World", world_half, world_half, world_half);
