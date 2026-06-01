@@ -1,0 +1,27 @@
+#+title: g4: base Geant 4 project with LLM enhanced
+#+author: 凉凉
+* About
+This project is a trivial test for using LLM to program Geant 4
+applications.
+
+** Develop Platform
++ OpenCode
++ DeepSeek v4 Pro Thinking Max
+
+** Usage
+The main branch is a template as a basic Geant 4 project.
+
+All the files in main branch contains no LLM code except
+for files under =.agents= and =AGENTS.md=.
+
+The main branch will update =.agents= and =AGENTS.md= to
+make make a stable Geant 4 LLM workflow.
+
+You can just download =.agents= tarball and update in
+your existing Geant 4 project. Or use this repo as base
+project for your new Geant 4 project. It should be safe
+to merge future changes, which should only happen within
+=.agents= folder.
+
+For other usages, open your vibe coding tools and please
+just ask LLM. 

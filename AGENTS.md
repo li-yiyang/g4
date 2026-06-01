@@ -36,13 +36,21 @@ cmake --build build
 - `RunAction`, `EventAction`, `StackingAction`, `SteppingAction` customize the
   simulation at different levels.
 - `RunAction` is instantiated once in `g4.cc` and shared with `EventAction` and
-  `SteppingAction` via constructor injection.
+  `SteppingAction` via constructor injection. It doubles as a shared state
+  object for cross-action communication (event counting, aggregated data).
+- `PhysicsList` uses `G4EmStandardPhysics_option4` as the default EM
+  constructor; extend with `RegisterPhysics()` for hadronic, optical, etc.
 - New files are picked up via `file(GLOB)` in `CMakeLists.txt`;
   adding a source file requires re-running `cmake -B build .` to re-glob.
 
 ## Conventions
 
 - C++17 (set in `CMakeLists.txt`).
+- Use snake case for variable names.
+- Prefix Geant4 object variables by type:
+  `mat_` (material), `solid_` (solid), `logic_` (logical volume),
+  `phys_` (physical volume), `elem_` (element), `iso_` (isotope),
+  `mpt_` (material properties table).
 - Header extension is `.hh`, source extension is `.cc` (not `.hpp` / `.cpp`).
 - Include guard style is bare `#ifndef FOO` / `#define FOO` (no `_H` suffix).
 - Include user headers with `"header"` quotes;
