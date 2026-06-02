@@ -2,13 +2,13 @@
 name: geant4-analyzer
 description: >
   Use when the user wants to analyze Geant4 simulation results, generate analysis
-  reports, validate against experimental data, compute detector properties
-  (energy/time resolution, dead time, thresholds, crosstalk), analyze energy
-  spectra and characteristic peaks (photopeak, Compton, escape peaks),
-  evaluate detection efficiency, assess background and shielding, perform timing
-  and coincidence analysis, reconstruct imaging/positioning, evaluate radiation
-  damage, verify efficiency corrections, conduct parameter scans, develop particle
-  identification algorithms, or produce publication-quality analysis plots.
+  reports, validate against theoretical models or experimental data, compute
+  detector properties (energy/time resolution, dead time, thresholds, crosstalk),
+  analyze energy spectra and characteristic peaks (photopeak, Compton, escape
+  peaks), evaluate detection efficiency, assess background and shielding, perform
+  timing and coincidence analysis, reconstruct imaging/positioning, evaluate
+  radiation damage, verify efficiency corrections, conduct parameter scans, or
+  develop particle identification algorithms.
   Triggers on "analyze results", "analysis report", "energy spectrum", "efficiency",
   "background shielding", "timing coincidence", "imaging positioning",
   "radiation damage", "parameter scan", "particle ID", "validate experimental",
@@ -16,19 +16,24 @@ description: >
   "calibration", "能谱", "能量分辨率", "探测效率", "本底", "符合".
 metadata:
   pattern: pipeline
-  steps: "7"
+  steps: "9"
 ---
 
 # Geant4 Analyzer
 
 Analyze Geant4 simulation output with external scripts. Covers the full
 analysis chain: requirement gathering → analysis type selection → language
-choice → script generation → report generation.
+choice → script generation → execution verification → report generation →
+theoretical & physical verification.
 
 **Key principle:** Perform simple aggregation (counter, waveform binning,
 spectrum histogram) inside Geant4 via `geant4-data-dump` skill first, then
 do complex analysis (peak fitting, efficiency curves, PID algorithms) in
 external scripts. This skill handles the external analysis.
+
+**Every report must compare simulation results against a simple theoretical
+model.** Reports are saved under `reports/` with subdirectories:
+`reports/img/` (plots), `reports/dat/` (data), `reports/src/` (code).
 
 **When loaded, ask the user questions to gather concrete requirements before
 writing any code or reports.** Never assume the analysis objective, output
@@ -49,7 +54,7 @@ Generated code follows project conventions:
 
 ## Interactive Workflow
 
-Execute phases 1–7 in order. At each phase, ask questions, get confirmation,
+Execute phases 1–9 in order. At each phase, ask questions, get confirmation,
 then proceed. Do NOT skip or reorder phases.
 
 ### Phase 1 — Analysis Type Selection
@@ -146,22 +151,24 @@ external analysis.
 ### Phase 5 — Script Generation
 
 Generate the external analysis script. Load `references/analysis-recipes.md`
-for code patterns. Output structure:
+for code patterns. Save the script as `reports/src/analysis.py` (or `.C`).
 
+Output structure:
 1. **Data loading** — Read file, extract arrays/columns
-2. **Data filtering** — Apply cuts (energy threshold, volume selection, event
-   quality)
-3. **Computation** — Perform the analysis (fitting, efficiency calculation,
-   background subtraction, etc.)
-4. **Visualization** — Produce plots with labels, legends, units
-5. **Output** — Save figures (`.png`, `.pdf`), print summary statistics
+2. **Data filtering** — Apply cuts (energy threshold, volume selection)
+3. **Theoretical model** — Define the simple theoretical prediction (formula,
+   expected values) to compare against
+4. **Computation** — Perform the analysis (fitting, efficiency, comparison)
+5. **Visualization** — Produce plots with labels, legends, units; save to
+   `reports/img/`
+6. **Data output** — Save numerical results to `reports/dat/` (CSV, npz)
 
 **Python skeleton:**
 ```python
 import uproot, numpy as np, matplotlib.pyplot as plt
 from scipy.optimize import curve_fit
 
-# 1. Load data
+# 1. Load
 f = uproot.open("output.root")
 arr = f["ntuple_name"].arrays(library="np")
 
@@ -169,65 +176,101 @@ arr = f["ntuple_name"].arrays(library="np")
 mask = arr["edep_MeV"] > 0.1
 edep = arr["edep_MeV"][mask]
 
-# 3. Compute
+# 3. Theory: expected value, simple model
+# e.g., for gamma energy spectrum: photopeak at E_incident,
+# Compton edge at E_incident * 2E_incident / (m_e*c² + 2E_incident)
+
+# 4. Compute & compare
 # ... analysis-specific computation ...
 
-# 4. Plot
+# 5. Plot → reports/img/
 fig, ax = plt.subplots()
 ax.hist(edep, bins=100, histtype="step")
 ax.set_xlabel("Energy deposit (MeV)")
 ax.set_ylabel("Counts")
-fig.savefig("analysis_result.png", dpi=150)
-```
+fig.savefig("reports/img/spectrum.png", dpi=150)
 
-**ROOT C++ skeleton:**
-```cpp
-void analysis() {
-    TFile f("output.root");
-    TNtuple* nt = (TNtuple*)f.Get("ntuple_name");
-    TCanvas* c = new TCanvas("c", "", 800, 600);
-    nt->Draw("edep_MeV");
-    c->SaveAs("analysis_result.png");
-}
+# 6. Data → reports/dat/
+np.savetxt("reports/dat/spectrum.csv", np.column_stack([centers, counts]),
+           delimiter=",", header="energy_MeV,counts")
 ```
-
-Generate the complete, runnable script. Include comments explaining each
-step. Print the script in the response or offer to write it to a file.
 
 **Gate:** User confirms the script content.
 
-### Phase 6 — Analysis Report Generation
+### Phase 6 — Run Script & Verify No Errors
 
-Load `references/report-template.md`. Fill all `{{PLACEHOLDER}}` markers
-from the answers gathered in Phases 1–5. The report covers:
+**Execute the analysis script.** Do not proceed if it errors.
 
-1. **Analysis objective** — What was analyzed and why
-2. **Methodology** — Algorithm, formulas, assumptions
-3. **Data source** — File format, schema, run parameters
-4. **Results** — Key findings, statistical significance
-5. **Plots** — Description of each generated figure
-6. **Convergence** — If applicable, B1Con-style convergence statistics
-   (mean stability, R < 0.1, VOV monotonic decrease)
-7. **Limitations & caveats** — Data quality issues, assumptions, missing
-   corrections
-8. **Script usage** — How to run the analysis script, dependencies
+1. Run the script (e.g., `python reports/src/analysis.py` or `root -l -q reports/src/analysis.C`).
+2. Confirm it completes without errors.
+3. Verify output files exist under `reports/img/` and `reports/dat/`.
 
-Include the complete report in the response.
+If errors occur, fix the script and re-run. Do not proceed until it runs cleanly.
 
-**Gate:** User reviews report and confirms.
+**Gate:** Script runs successfully with no errors.
 
-### Phase 7 — Validation & Iteration
+### Phase 7 — Generate Report
 
-Ask the user:
+Load `references/report-template.md`. The report must be **simple, clear,
+and meaningful**:
 
-1. "Did the script run successfully? Are the generated plots as expected?"
+1. **Simulation condition** — which particle, source type, distribution,
+   particle attributes (energy, position, direction), simulation parameters
+   (n_events, physics list, production cuts, energy cuts, models).
+2. **Theoretical model** — the simple theory used for comparison. Formula,
+   expected values, assumptions (e.g., Klein-Nishina for Compton, Bethe-Bloch
+   for energy loss, Gaussian for resolution).
+3. **Results** — comparison of simulation vs. theory. Key numbers, agreement
+   or discrepancy. At most 1–2 tables and 1–2 key plots.
+4. **Conclusion** — does simulation agree with theory? If not, what differs?
+
+Fill `{{PLACEHOLDER}}` markers from answers gathered in Phases 1–6.
+Save the report as `reports/analysis_report.md`.
+
+**Gate:** Report is complete and saved.
+
+### Phase 8 — Theoretical & Physical Verification
+
+**Think twice before concluding.** Critically examine the results:
+
+1. **Is the result correct in theory?** Does the simulated value match the
+   theoretical expectation within reasonable tolerance? If a photopeak is
+   at 662 keV, is it actually at 662 keV? If Compton edge formula predicts
+   478 keV, does the simulation show it there?
+
+2. **Is the output plot physically meaningful?** Do the axis ranges make
+   sense? Are peak positions, shapes, and relative heights consistent with
+   known physics? Are there artifacts (spikes at zero, no counts where
+   counts are expected)?
+
+3. **Is the data physically correct?** Check edge cases: are there negative
+   energies? energies above the incident particle energy? timing values
+   that are negative or unrealistic?
+
+**If any check fails** (significant discrepancy between simulation and
+theory, physically impossible results, suspicious artifacts):
+- Load the **`geant4-planer`** skill.
+- Review the project systematically:
+  - **Detector construction**: are materials, geometry, sensitive volumes
+    correct?
+  - **Physics list**: appropriate processes registered? correct EM
+    constructor? energy cuts too high/low?
+  - **Analysis code**: correct column names? correct units? filter logic
+    correct?
+- Fix the root cause, re-run the simulation, and re-run the analysis.
+
+**Gate:** All verification checks pass — results are physically sound.
+
+### Phase 9 — User Validation & Iteration
+
+Present the verified report to the user. Ask:
+
+1. "The analysis and verification are complete. Would you like to review
+   the report?"
 2. "Would you like to add another analysis type, adjust parameters, or
    regenerate any phase?"
-3. "Are there additional detector effects (Gaussian smearing, dead time)
-   to incorporate?"
 
-Loop back to the relevant phase if revisions are needed. Otherwise, the
-analysis is complete.
+Loop back to the relevant phase if revisions are needed.
 
 ---
 
@@ -259,7 +302,8 @@ analysis is complete.
 | Skill | Used When |
 |-------|-----------|
 | `geant4-data-dump` | Phase 3: design data schema if no output file exists |
-| `geant4-planer` | User needs full project scope beyond analysis |
+| `geant4-planer` | Phase 8: theoretical/physical verification fails — review detector, physics, or analysis |
+| `plot-style` | Phase 5/7: apply publication-quality plotting conventions to analysis plots |
 
 ---
 

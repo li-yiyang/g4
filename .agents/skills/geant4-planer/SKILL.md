@@ -139,7 +139,7 @@ When the planner is loaded for an existing project that has no `TODO.md`:
 
 ---
 
-### Phase 2: Physics List
+### Phase 2: Physics List (only if user confirmed in Phase 1)
 
 **Goal:** Select the appropriate physics processes that govern particle interactions in the detector, balancing accuracy and computational cost.
 
@@ -181,7 +181,7 @@ When the planner is loaded for an existing project that has no `TODO.md`:
 
 ---
 
-### Phase 3: Primary Particle Source / Generator
+### Phase 3: Primary Particle Source / Generator (only if user confirmed Phase 2)
 
 **Goal:** Define how primary particles are generated and shot onto the detector via `beamOn`.
 
@@ -190,7 +190,7 @@ When the planner is loaded for an existing project that has no `TODO.md`:
 - Ask the user for:
   - **Particle type(s):** Single type or mixture of particles.
   - **Source position:** Point source, planar source, volumetric source. Must be physically sensible relative to the detector geometry from Phase 1.
-  - **Energy distribution** — the generator ("产生子") samples particle energies from a physical distribution via random sampling:
+  - **Energy distribution** — the generator samples particle energies from a physical distribution via random sampling:
     - **Simple distributions:** Uniform, Gaussian (normal), Poisson, exponential, or user-specified histogram/function.
     - **Complex distributions:** From external generators (Pythia, CRY) or ROOT histograms.
   - **Direction / momentum distribution:**
@@ -240,10 +240,11 @@ When the planner is loaded for an existing project that has no `TODO.md`:
   - Use compact data types: `float` for energy/position, `int32_t` for copy numbers and IDs, `double` only when precision is required.
   - Aggregate per‑event totals if per‑step detail is not needed.
   - Avoid storing full track trees unless explicitly requested.
-- **Output format selection:**
+- **Output format selection:** use `geant4-data-dump` SKILL
   - **ROOT TTrees** (recommended): efficient, supports compression, integrates with Geant4's `G4AnalysisManager` for thread‑safety.
   - **CSV/ASCII:** suitable for small‑scale runs or quick inspection.
   - **HDF5:** via third‑party libraries for large‑scale data.
+  - **DuckDB:** via duckdb library for large-scale data.
   - **Custom binary format:** only if user has a specific pipeline.
 - **Implementation:**
   - Define a lean `Hit` data structure (or use `G4AnalysisManager` ntuple columns).
@@ -281,6 +282,7 @@ When the planner is loaded for an existing project that has no `TODO.md`:
   - **ROOT macros / C++ scripts:** For histogramming, fitting, and standard HEP analysis.
   - **Python ecosystem:** `uproot` (read ROOT files), `awkward` (jagged arrays), `numpy`, `scipy`, `matplotlib`, `boost-histogram`.
   - **Geant4 built‑in analysis:** `G4AnalysisManager` can also produce histograms during the run.
+  - **Other libraries if user needs**
 - Generate a skeleton analysis script (ROOT macro or Python script) that:
   - Reads the output TTree from Phase 4.
   - Produces basic diagnostic plots (energy spectrum, hit position map, timing distribution).
@@ -319,7 +321,10 @@ If the user requests changes, loop back to the relevant phase and re‑apply all
 ## Integration with Sub‑Skills
 
 - `geant4-detector-construction` – Called in Phase 1 to generate geometry and material code.
-- `geant4-physics-list` – Called in Phase 2 to configure the physics list.
+- `geant4-visualization` - Called in Phase 1 to visualize geometry for user to confirm; Called when generating beautify final report. 
+- `geant4-choose-physics-list` – Called in Phase 2 to configure the physics list.
+- `geant4-dump-data` - Called in Phase 4 to output simulation results
+- `geant4-analyze` - Called in Phase 5 to analyze the results
 
 The planner should provide enough context to these sub‑skills (e.g., the list of volumes, materials, energy range) so they can produce ready‑to‑use code.
 

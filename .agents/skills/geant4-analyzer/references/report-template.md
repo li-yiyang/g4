@@ -1,208 +1,124 @@
 # Analysis Report Template
 
-Generate this report after the analysis script has been generated and
-reviewed by the user. Fill `{{PLACEHOLDER}}` markers from the answers
-gathered in Phases 1–6. Include the complete report in the response.
+Generate a **simple, clear, meaningful** report. Avoid boilerplate.
+Focus on: simulation condition → theoretical model → results → conclusion.
+
+Save as `reports/analysis_report.md`. Plots go under `reports/img/`,
+data under `reports/dat/`, analysis code under `reports/src/`.
 
 ---
 
-# Analysis Report: {{project_name}}
+# {{project_name}} — Analysis Report
 
-**Generated:** {{date}}
-**Analyst:** {{analyst_name}}
+**Date:** {{date}}
 **Geant4 Version:** {{geant4_version}}
 
 ---
 
-## 1. Analysis Objective
+## 1. Simulation Condition
 
-{{analysis_objective}}
-
-**Analysis Type(s):** {{analysis_types}} (from Phase 1 selection)
-**Analysis Language:** {{analysis_language}} (Phase 2)
-
----
-
-## 2. Methodology
-
-### Algorithms Applied
-
-{{#each algorithms}}
-- **{{name}}**: {{description}}. Formula: `{{formula}}`.
-{{/each}}
-
-### Assumptions
-
-{{#each assumptions}}
-- {{description}}
-{{/each}}
-
-### Reference Examples
-
-{{#each references}}
-- **{{name}}** (`{{path}}`): {{what_learned}}
-{{/each}}
-
----
-
-## 3. Data Source
-
-| Property | Value |
-|----------|-------|
-| **Input File** | `{{input_filename}}` |
-| **Format** | `{{input_format}}` (ROOT / CSV / HDF5 / DuckDB) |
-| **Data Schema** | `{{schema_name}}` from `geant4-data-dump` skill |
-| **Ntuple/Table Name** | `{{ntuple_name}}` |
-
-### Simulation Parameters
+What was simulated, and under what conditions.
 
 | Parameter | Value |
 |-----------|-------|
-| `primary_particle` | `{{primary_particle}}` |
-| `primary_energy` | `{{primary_energy}} {{primary_energy_unit}}` |
-| `physics_list` | `{{physics_list}}` |
-| `n_events` | `{{n_events}}` |
-| `n_threads` | `{{n_threads}}` |
-| `random_seed` | `{{random_seed}}` |
-| `production_cuts` | `{{production_cuts}}` |
+| **Particle / source** | {{primary_particle}} ({{source_type}}: gun / GPS / beam) |
+| **Distribution** | {{source_distribution}} (mono-energetic / spectrum / angular) |
+| **Energy** | {{primary_energy}} {{primary_energy_unit}} {{energy_distribution_detail}} |
+| **Position** | {{source_position}} (point / surface / volume) |
+| **Direction** | {{source_direction}} (isotropic / collimated / beam) |
+| **Physics list** | {{physics_list}} |
+| **EM constructor** | {{em_constructor}} |
+| **Production cuts** | {{production_cuts}} |
+| **Energy cut / threshold** | {{energy_cut_threshold}} |
+| **Number of events** | {{n_events}} |
+| **Random seed** | {{random_seed}} |
 
-### Columns Used
+### Detector summary
 
-| Column | Type | Unit | Role in Analysis |
-|--------|------|------|-----------------|
-| `{{col_name}}` | `{{col_type}}` | `{{col_unit}}` | {{col_role}} |
-
----
-
-## 4. Data Filtering & Cuts
-
-{{#each cuts}}
-- **{{name}}**: `{{condition}}`. {{purpose}}. Events retained: {{n_retained}} / {{n_total}} ({{pct_retained}}%).
-{{/each}}
-
-{{#if no_cuts}}
-No filtering applied. All events included in analysis.
-{{/if}}
+{{detector_summary}} — key geometry details: materials, sensitive volumes, dimensions.
 
 ---
 
-## 5. Results
+## 2. Theoretical Model
 
-### Key Findings
+The simple theory used to interpret the results.
 
-| Quantity | Value | Uncertainty | Unit |
-|----------|-------|-------------|------|
-| {{#each results}}
-| {{name}} | {{value}} | {{uncertainty}} | {{unit}} |
-{{/each}}
+**Model:** {{theory_name}}
+**Formula(s):** `{{theory_formula}}`
 
-### Energy Spectrum Analysis
+| Parameter | Expected value | Unit |
+|-----------|---------------|------|
+| {{param1_name}} | {{param1_value}} | {{param1_unit}} |
+| {{param2_name}} | {{param2_value}} | {{param2_unit}} |
 
-| Peak | Position (MeV) | σ (MeV) | FWHM (MeV) | Resolution (%) |
-|------|---------------|---------|------------|----------------|
-| {{#each peaks}}
-| {{name}} | {{position}} | {{sigma}} | {{fwhm}} | {{resolution}} |
-{{/each}}
+**Assumptions:** {{theory_assumptions}} (e.g., point-like detector, no self-absorption, mono-energetic beam, single interaction)
 
-### Efficiency
-
-| Quantity | Value | Uncertainty |
-|----------|-------|-------------|
-| Intrinsic efficiency | {{eff_intrinsic}} | {{eff_intrinsic_err}} |
-| Absolute efficiency | {{eff_absolute}} | {{eff_absolute_err}} |
-
-### Detector Properties
-
-| Property | Value | Unit |
-|----------|-------|------|
-| Energy resolution (FWHM) | {{energy_resolution_fwhm}} | % |
-| Time resolution (σ) | {{time_resolution_sigma}} | ns |
-| Spatial resolution | {{spatial_resolution}} | mm |
-
-### Parameter Scan Summary
-
-| Parameter | Range | Optimal Value | Optimization Criterion |
-|-----------|-------|---------------|----------------------|
-| {{#each scan}}
-| {{param_name}} | {{range}} | {{optimal}} | {{criterion}} |
-{{/each}}
+**Expected features in the data:**
+- {{expected_feature_1}}
+- {{expected_feature_2}}
 
 ---
 
-## 6. Convergence & Statistical Quality
+## 3. Results
 
-Results from convergence testing (B1Con-style, see `G4ConvergenceTester`):
+Comparison of simulation vs. theory.
 
-| Metric | Value | Criterion | Status |
-|--------|-------|-----------|--------|
-| Mean | `{{mean}}` | Stable over last half | {{mean_status}} |
-| Relative Error (R) | `{{r_value}}` | < 0.1 | {{r_status}} |
-| Variance of Variance (VOV) | `{{vov_value}}` | Decreasing as 1/√N | {{vov_status}} |
-| Figure of Merit (FOM) | `{{fom_value}}` | Stable | {{fom_status}} |
-| SHIFT | `{{shift_value}}` | < 0.01σ | {{shift_status}} |
+### Key numbers
 
-**Overall:** Passes {{n_passed}} / {{n_total}} convergence tests.
+| Quantity | Simulation | Theory | Agreement |
+|----------|-----------|--------|-----------|
+| {{quantity1}} | {{sim1}} ± {{err1}} | {{theory1}} | {{agreement1}} |
+| {{quantity2}} | {{sim2}} ± {{err2}} | {{theory2}} | {{agreement2}} |
 
-{{#if convergence_plot}}
-See `{{convergence_plot_path}}` for cumulative mean trend.
-{{/if}}
+### Key plot(s)
 
----
+| Plot | Description |
+|------|-------------|
+| `reports/img/{{plot1_filename}}` | {{plot1_description}} |
+| `reports/img/{{plot2_filename}}` | {{plot2_description}} |
 
-## 7. Generated Plots
+### Notable features
 
-| # | Filename | Description |
-|---|----------|-------------|
-| {{#each plots}}
-| {{index}} | `{{filename}}` | {{description}} |
-{{/each}}
+- {{feature_1}} (e.g., photopeak at expected energy, Compton edge at predicted position)
+- {{feature_2}} (e.g., resolution consistent with detector dimensions)
 
 ---
 
-## 8. Script Usage
+## 4. Conclusion
 
-### Analysis Script
+{{conclusion_summary}} — state clearly whether simulation agrees with theory.
 
-**File:** `{{script_filename}}` ({{script_language}})
+**Agreement:** {{agreement_status}} (excellent / good / fair / poor)
 
-**Dependencies:**
-
-```
-{{dependencies}}
-```
-
-**Run:**
-
-```bash
-{{run_command}}
-```
-
-**Expected Output:**
-
-- Console: summary statistics (mean, σ, chi²)
-- Files: `{{output_plots_list}}`
+{{#if_discrepancy}}
+**Discrepancy analysis:** {{discrepancy_explanation}} — possible causes: detector effects not modeled in simple theory, statistical fluctuation, physics model approximations.
+{{/if_discrepancy}}
 
 ---
 
-## 9. Limitations & Caveats
+## 5. Verification
 
-{{#each limitations}}
-- {{description}}
-{{/each}}
+Self-check results from Phase 8.
 
-{{#if no_limitations}}
-No significant limitations identified.
-{{/if}}
+| Check | Status |
+|-------|--------|
+| Photopeak / key feature at correct energy | {{check_peak_position}} |
+| Physical bounds satisfied (no negative energies, E > 0) | {{check_physical_bounds}} |
+| Compton edge at correct position | {{check_compton}} |
+| No spurious artifacts | {{check_artifacts}} |
+| Axis ranges physically meaningful | {{check_axes}} |
 
----
-
-## 10. Recommendations
-
-{{#each recommendations}}
-- {{description}}
-{{/each}}
+{{#if_planer_review}}
+**Geant4-planer review performed:** {{planer_review_summary}}
+{{/if_planer_review}}
 
 ---
 
-*Report generated by `geant4-analyzer` skill. Update this document when
-analysis is revised or extended.*
+## Files
+
+| Path | Type |
+|------|------|
+| `reports/analysis_report.md` | This report |
+| `reports/src/{{script_filename}}` | Analysis code |
+| `reports/dat/{{data_filename}}` | Output data |
+| `reports/img/{{plot_filenames}}` | Plots |

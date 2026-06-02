@@ -36,7 +36,28 @@ See `references/patterns.md` for full header/source snippets.
 
 ## Interactive Workflow
 
-Follow steps 1–5 in order. Ask, confirm, generate code.
+Follow steps 0–6 in order. Ask, confirm, generate code.
+
+### Step 0 — Load Target Information
+
+If `project/knowledge/target-info.md` exists (created by
+`geant4-detector-construction` Phase 0a), read it to pre-populate
+answers for Steps 1–4. This avoids redundant questions.
+
+Extract from `target-info.md`:
+
+| Field | Maps to |
+|---|---|
+| **Target particle** | Step 1 — which particles to simulate |
+| **Typical energy range** | Step 1 — kinetic-energy range |
+| **Background particles** | Step 6 — background/noise to account for |
+| **Key interaction** | Steps 2–3 — which physics processes are critical |
+| **Environment/conditions** | Step 4 — special processes (e.g., optical in water) |
+
+If `target-info.md` does not exist, proceed to Step 1 and ask the
+user directly.
+
+**Gate:** Target particle and energy range identified (from file or user).
 
 ### Step 1 — Domain & Particles
 
@@ -123,11 +144,112 @@ Ask:
 > **Reference:** `references/patterns.md` — code for `SetCuts()` with custom
 > and per-particle cuts.
 
+### Step 6 — Think Twice: Verification
+
+**Before finalizing, critically examine the physics list.** Do not proceed
+to code generation until all checks pass. Ask yourself:
+
+#### 6a — Background & Noise
+
+1. **What is the background/noise in this simulation?** If the target
+   is, e.g., muons at sea level, the background includes gamma rays
+   from natural radioactivity, electrons from cosmic-ray showers, and
+   neutrons. Are these background particles relevant to the analysis?
+
+2. **Does the physics list include processes for background particles?**
+   If background particles interact with the detector, the physics list
+   must register EM (and possibly hadronic) processes for them.
+   Example: if neutrons are a background, `FTFP_BERT_HP` may be needed
+   even if the primary particle is a gamma.
+
+3. **If background is irrelevant**, note this explicitly. But if the
+   user's analysis involves S/N ratio or background subtraction, the
+   physics list MUST cover background interactions.
+
+#### 6b — Physics List Sufficiency
+
+1. **Is the current physics list enough to simulate correctly?** Review
+   the target particle's interaction mechanisms from `target-info.md`.
+   - Gamma: Compton scattering, photoelectric effect, pair production
+     → EM constructor must cover the energy range.
+   - Electrons/positrons: ionization, bremsstrahlung, multiple scattering
+     → EM constructor must have a good MSC model.
+   - Protons/ions: nuclear interactions, stopping power → need hadronic
+     processes or ion physics.
+   - Neutrons: elastic/inelastic scattering, capture → need `_HP` for
+     <20 MeV or high-precision hadronic models.
+   - Optical photons: Cherenkov, scintillation → need `G4OpticalPhysics`.
+
+2. **Are there edge cases?** What happens at the lowest/highest energy?
+   - Below 1 keV: EM standard models may be inaccurate; consider
+     `G4EmLivermorePhysics` or `G4EmPenelopePhysics`.
+   - Above 10 GeV: EM standard `option4` uses Goudsmit-Saunderson MSC;
+     for extreme energies, verify MSC model validity.
+   - Near production thresholds: secondaries may be suppressed if cuts
+     are too high.
+
+#### 6c — Cuts & Performance
+
+1. **Can we add cuts/thresholds to improve performance?** Analyze the
+   trade-off:
+   - **Range cut (production threshold):** Default 0.7 mm. Raising to
+     1 mm or higher speeds up simulation but suppresses low-energy
+     secondaries. Is the detector sensitive to these?
+   - **Energy cutoff in SteppingAction or EventAction:** Skip events
+     below a threshold. Does the analysis need low-energy events?
+   - **Track/step limits:** `G4UserLimits` per logical volume. Useful
+     for large non-sensitive volumes.
+   - **Physics list-level cuts:** Some EM constructors have internal
+     thresholds (e.g., `G4EmStandardPhysics_option4` uses 100 eV
+     lowest electron energy). Match these to the analysis needs.
+
+2. **Do the current cuts affect precision?** If the range cut is
+   higher than the detector's sensitive feature size, energy
+   deposition may be misplaced. Rule of thumb:
+   > range cut < (sensitive volume smallest dimension) / 10
+
+#### 6d — Sub-Major Physics Processes
+
+1. **Are there sub-major physics processes that might affect results?**
+   Beyond the dominant interaction, consider:
+   - **Fluorescence / Auger:** Important for low-energy X-ray
+     detection: `G4EmLivermorePhysics` includes atomic de-excitation.
+   - **Multiple scattering:** Affects spatial resolution.
+     `option4` uses Goudsmit-Saunderson (most accurate);
+     `option1` uses Urban (faster, less accurate at low E).
+   - **Bremsstrahlung splitting / biasing:** For rare processes,
+     variance reduction techniques may be needed.
+   - **Polarization / spin effects:** If the simulation involves
+     polarized beams, `G4EmLowEPPhysics` supports polarization.
+   - **Radioactive decay chains:** If a source emits a decay chain
+     (e.g., ²³²Th), `G4RadioactiveDecayPhysics` is needed even
+     if the primary interest is only one gamma line.
+   - **Optical photon yield saturation (Birks' law):** For
+     scintillators with high dE/dx, Birks quenching may reduce
+     light yield. Enabled via `G4OpticalParameters`.
+
+#### 6e — Verification Summary
+
+Produce a verification table:
+
+| Check | Status | Note |
+|-------|--------|------|
+| Background particles covered? | {{yes/no}} | {{which processes cover them}} |
+| Physics list sufficient for all energy range? | {{yes/no}} | {{low/high energy behavior}} |
+| Cuts acceptable for precision? | {{yes/no}} | {{range cut vs. sensitive size}} |
+| Performance optimizations applied? | {{yes/no}} | {{which cuts/thresholds}} |
+| Sub-major processes considered? | {{yes/no}} | {{fluorescence/MSC/Birks/etc.}} |
+
+**If any check fails**, revise the physics list selection (loop back to
+the relevant step) before proceeding.
+
+**Gate:** All verification checks pass.
+
 ---
 
 ## Code Generation
 
-After gathering all answers, generate the `PhysicsList` class:
+**Only after Step 6 verification passes.** Generate the `PhysicsList` class:
 
 1. **Header** (`include/PhysicsList.hh`): declare class inheriting `G4VModularPhysicsList`.
 2. **Source** (`src/PhysicsList.cc`): includes, constructor with `RegisterPhysics()`,
@@ -165,14 +287,17 @@ EM only?
 
 ## User Confirmation
 
-After recommending a configuration:
+After Step 6 verification passes, present the final configuration:
 
 - Print a summary: EM choice, hadronic choice, special processes, cut value.
+- Show the **verification table** from Step 6e.
 - Ask the user to confirm before writing code:
   > "Summary: EM = G4EmStandardPhysics_option4, no hadrons, cut = 0.7 mm.
+  >  All 5 verification checks passed.
   >  Confirm (yes) or revise?"
 
-If the user wants changes, loop back to the relevant step.
+If the user wants changes, loop back to the relevant step. If verification
+failed earlier, explain what failed and propose a revision.
 
 ---
 
