@@ -3,14 +3,11 @@
 ## Environment Setup
 
 ```bash
-# source Geant 4 environment
 source $GEANT4_PREFIX/bin/geant4.sh
-
-# Configure and build
 cmake -B build .
 
-# For LSP support, symlink compile_commands.json to project root
-ln -s $PROJECT_ROOT/build/compile_commands.json $PROJECT_ROOT/compile_commands.json
+# For LSP support
+ln -s "$(pwd)/build/compile_commands.json" "$(pwd)/compile_commands.json"
 ```
 
 ## Build
@@ -26,34 +23,43 @@ cmake --build build
 ./build/g4 <script.mac>     # Batch mode (headless simulation)
 ```
 
+## Gitignore gotcha
+
+`.gitignore` uses `.*` (ignore all dotfiles/dotdirs). Only `.gitignore` and
+`.agents` are explicitly un-ignored. Any new dot-directory or dot-file you
+create (`.vscode/`, `.env`, etc.) will be silently ignored by git unless you
+add a `!` exception.
+
 ## Architecture
 
-- Standard Geant4 application: `g4.cc` is the main entry point.
+- `g4.cc` is the main entry point.
 - User action classes in `include/` (`.hh` headers) and `src/` (`.cc` sources).
-- `DetectorConstruction` builds detector geometry and material information.
-- `PhysicsList` registers physics processes for simulation.
-- `PrimaryGeneratorAction` configures the particle gun (type, energy, position).
-- `RunAction`, `EventAction`, `StackingAction`, `SteppingAction` customize the
-  simulation at different levels.
 - `RunAction` is instantiated once in `g4.cc` and shared with `EventAction` and
-  `SteppingAction` via constructor injection. It doubles as a shared state
-  object for cross-action communication (event counting, aggregated data).
-- `PhysicsList` uses `G4EmStandardPhysics_option4` as the default EM
-  constructor; extend with `RegisterPhysics()` for hadronic, optical, etc.
-- New files are picked up via `file(GLOB)` in `CMakeLists.txt`;
-  adding a source file requires re-running `cmake -B build .` to re-glob.
+  `SteppingAction` via constructor injection. It doubles as shared state for
+  cross-action communication (event counting, aggregated data).
+- `PhysicsList` uses `G4EmStandardPhysics_option4` as default EM constructor.
+- New source files picked up via `file(GLOB)` in `CMakeLists.txt` — adding a
+  source file requires re-running `cmake -B build .` to re-glob.
+- No tests, no CI, no lint/formatter configuration exists in this repo.
+
+## Skills
+
+OpenCode skills live under `.agents/skills/`. When you create a new skill,
+place it there. Available skills: `geant4-analyzer`, `geant4-choose-physics-list`,
+`geant4-data-dump`, `geant4-detector-construction`, `geant4-particles`,
+`geant4-planer`, `geant4-visualization`, `plot-style`, `skill-creator`.
 
 ## Conventions
 
-- C++17 (set in `CMakeLists.txt`).
-- Use snake case for variable names.
+- C++17 (`CMakeLists.txt`).
+- Snake case for variables.
 - Prefix Geant4 object variables by type:
   `mat_` (material), `solid_` (solid), `logic_` (logical volume),
   `phys_` (physical volume), `elem_` (element), `iso_` (isotope),
   `mpt_` (material properties table).
-- Header extension is `.hh`, source extension is `.cc` (not `.hpp` / `.cpp`).
-- Include guard style is bare `#ifndef FOO` / `#define FOO` (no `_H` suffix).
-- Include user headers with `"header"` quotes;
-  Include system and library headers with `<header>` quotes.
-- Random seed is set from `time(NULL)` by default;
-  consider making it a CLI argument for reproducibility.
+- Member variables prefixed with `f` (e.g. `fRunAction`).
+- Header extension `.hh`, source extension `.cc`.
+- Include guards: bare `#ifndef FOO` / `#define FOO` (no `_H` suffix).
+- User headers with `"quotes"`, system/library headers with `<angle>`.
+- Random seed from `time(NULL)` — consider making it a CLI argument for
+  reproducibility.

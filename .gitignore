@@ -4,3 +4,5 @@
 /build/*
 /TODO.md
 /compile_commands.json
+/outputs/
+/__pycache__/
