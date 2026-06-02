@@ -24,4 +24,8 @@ to merge future changes, which should only happen within
 =.agents= folder.
 
 For other usages, open your vibe coding tools and please
-just ask LLM. 
+just ask LLM.
+
+*** Examples
+See some branches:
++ =rt=
