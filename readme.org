@@ -29,3 +29,11 @@ just ask LLM.
 *** Examples
 See some branches:
 + =rt=
+
+* License
++ SKILLs: SKILLs are released under *GPL* license,
+  if you added some changes to them, please make them free
+  to access to make AI write better Geant 4 projects;
++ Geant 4 template: the rest files in repo are under *MIT* license,
+  it is Okay if you use this project as base project to create
+  some closed-source projects; 
