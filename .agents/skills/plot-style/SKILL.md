@@ -65,6 +65,7 @@ hep.style.use(hep.style.LHCb1)  # or "ROOT", "CMS", "ATLAS", "LHCb1", "LHCb2"
 ```
 
 Key points:
+- matplotlib noninteractive
 - Use `mplhep.histplot()` for histogram plotting.
 - Use `frameon=False` on legends.
 - Use LaTeX labels for units and mathematical notation.
