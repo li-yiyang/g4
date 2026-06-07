@@ -43,6 +43,10 @@ cmake --build build
 - New files are picked up via `file(GLOB)` in `CMakeLists.txt`;
   adding a source file requires re-running `cmake -B build .` to re-glob.
 
+## Agent SKILLs
+
+- Use `geant4-planer` to plan, analyze and build 
+
 ## Conventions
 
 - C++17 (set in `CMakeLists.txt`).
